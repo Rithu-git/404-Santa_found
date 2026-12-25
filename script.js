@@ -302,3 +302,31 @@ function frame(ms) {
 }
 resize();
 requestAnimationFrame(frame);
+
+// ---------- music: "Jingle Bells" synthesised in code ----------
+let audio, muted = false;
+// [semitones above middle C, beats]
+const tune = [[4,1],[4,1],[4,2],[4,1],[4,1],[4,2],[4,1],[7,1],[0,1.5],[2,.5],[4,4],
+  [5,1],[5,1],[5,1.5],[5,.5],[5,1],[4,1],[4,1],[4,.5],[4,.5],[4,1],[2,1],[2,1],[4,1],[2,2],[7,2]];
+function playSong() {
+  let when = audio.currentTime + .1;
+  for (const [n, beats] of tune) {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = 'triangle';
+    o.frequency.value = 523.25 * 2 ** (n / 12);
+    g.gain.setValueAtTime(.15, when);
+    g.gain.exponentialRampToValueAtTime(.001, when + beats * .28);
+    o.connect(g).connect(audio.destination);
+    o.start(when); o.stop(when + beats * .28);
+    when += beats * .28;
+  }
+  setTimeout(playSong, (when - audio.currentTime + .6) * 1000);
+}
+// browsers only allow sound after a tap or click
+addEventListener('pointerup', () => {
+  if (!audio) { audio = new AudioContext(); playSong(); }
+});
+// press M to mute or unmute
+addEventListener('keydown', e => {
+  if (audio && e.key.toLowerCase() === 'm') (muted = !muted) ? audio.suspend() : audio.resume();
+});
